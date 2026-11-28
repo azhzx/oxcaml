@@ -848,6 +848,19 @@ let compile_implementation unix ?toplevel ~pipeline ~sourcefile ~prefixname
           end_gen_implementation unix ?toplevel ~ppf_dump ~sourcefile (fun () ->
               cmm_phrases))
 
+let compile_implementation_from_flambda2 unix ~sourcefile ~prefixname ~ppf_dump
+    ~make_cmm =
+  compile_unit unix ~ppf_dump ~output_prefix:prefixname
+    ~asm_filename:(asm_filename prefixname) ~keep_asm:!keep_asm_file
+    ~obj_filename:(prefixname ^ ext_obj) ~may_reduce_heap:true (fun () ->
+      Compilenv.record_external_symbols ();
+      let cmm_phrases = make_cmm () in
+      if Clflags.should_stop_after Compiler_pass.Middle_end
+      then ()
+      else
+        end_gen_implementation unix ~ppf_dump ~sourcefile (fun () ->
+            cmm_phrases))
+
 let linear_gen_implementation ~ppf_dump unix filename =
   let open Linear_format in
   let linear_unit_info, _ = restore filename in

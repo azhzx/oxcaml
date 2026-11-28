@@ -24,6 +24,19 @@ val lambda_to_cmm :
   Lambda.program ->
   Cmm.phrase list
 
+(** Compile a handwritten Flambda 2 IR file (the "fexpr" textual format,
+    conventionally given the extension ".fl") to Cmm. The current compilation
+    unit must already have been set, e.g. with [Compilenv.reset]. This function
+    is not currently re-entrant. *)
+val fl_file_to_cmm :
+  ppf_dump:Format.formatter ->
+  prefixname:string ->
+  machine_width:Target_system.Machine_width.t ->
+  keep_symbol_tables:bool ->
+  comp_unit:Compilation_unit.t ->
+  filename:string ->
+  Cmm.phrase list
+
 (** Translate Lambda code to the js_of_ocaml IR using Flambda 2. This function
     is not currently re-entrant. *)
 val lambda_to_jsir :

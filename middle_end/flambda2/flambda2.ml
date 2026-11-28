@@ -434,6 +434,33 @@ let lambda_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
   in
   Profile.record_call "flambda2" run
 
+let fl_file_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
+    ~comp_unit ~filename =
+  let run () =
+    let fexpr =
+      match Parse_flambda.parse_fexpr filename with
+      | Ok fexpr -> fexpr
+      | Error error ->
+        (match error with
+         | Parse_flambda.Parsing_error (msg, loc) ->
+           raise (Location.Error (Location.errorf ~loc "Syntax error: %s" msg))
+         | Parse_flambda.Lexing_error (error, loc) ->
+           raise (Location.Error (Location.errorf ~loc "Lex error: %s"
+                    (Format.asprintf "%a" Flambda_lex.pp_error error))))
+    in
+    let fl2 = Fexpr_to_flambda.conv comp_unit fexpr in
+    let { flambda; all_code; offsets; reachable_names } =
+      flambda_to_flambda ~ppf_dump ~prefixname ~machine_width
+        ~code_slot_offsets:fl2.code_slot_offsets fl2.unit
+    in
+    let cmm =
+      Flambda2_to_cmm.To_cmm.unit flambda ~all_code ~offsets ~reachable_names
+    in
+    if not keep_symbol_tables then reset_symbol_tables ();
+    cmm
+  in
+  Profile.record_call "flambda2" run
+
 let lambda_to_jsir ~ppf_dump ~prefixname ~keep_symbol_tables
     (program : Lambda.program) : Optcomp_intf.jsir_program =
   let run () =

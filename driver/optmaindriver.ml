@@ -110,13 +110,16 @@ let main unix argv ppf ~flambda2:(module Flambda2 : Optcomp_intf.Flambda2) =
         Jscomp.make target ~link_jsir:!Clflags.link_jsir
           ~lambda_to_jsir:Flambda2.lambda_to_jsir
           ~jsir_linker:Flambda2.link_jsir
-      | None -> Optcompile.native unix ~flambda2:Flambda2.lambda_to_cmm
+      | None ->
+        Optcompile.native unix ~flambda2:Flambda2.lambda_to_cmm
+          ~fl_file_to_cmm:Flambda2.fl_file_to_cmm
     in
     begin try
       Compenv.process_deferred_actions
         (ppf,
          Compiler.implementation,
          Compiler.interface,
+         Compiler.compile_from_fl_file,
          Compiler.ext_flambda_obj,
          Compiler.ext_flambda_lib);
     with Arg.Bad msg ->

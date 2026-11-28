@@ -133,6 +133,7 @@ module type Compiler_options = sig
   val _i : unit -> unit
   val _i_variance : unit -> unit
   val _impl : string -> unit
+  val _compile_from_fl_file : string -> unit
   val _instantiate : unit -> unit
   val _functorize : unit -> unit
   val _intf : string -> unit
@@ -320,6 +321,7 @@ end
 module type Ocamldoc_options = sig
   include Common_options
   val _impl : string -> unit
+  val _compile_from_fl_file : string -> unit
   val _intf : string -> unit
   val _intf_suffix : string -> unit
   val _pp : string -> unit

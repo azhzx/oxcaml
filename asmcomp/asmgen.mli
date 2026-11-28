@@ -37,6 +37,18 @@ val compile_implementation :
   Lambda.program ->
   unit
 
+(** Compile an implementation whose Cmm is produced by [make_cmm] from a
+    Flambda 2 unit that did not originate as Lambda code, for example one
+    converted from a handwritten Flambda 2 IR file. [make_cmm] is called at
+    the same point as the middle end of [compile_implementation]. *)
+val compile_implementation_from_flambda2 :
+  (module Compiler_owee.Unix_intf.S) ->
+  sourcefile:string option ->
+  prefixname:string ->
+  ppf_dump:Format.formatter ->
+  make_cmm:(unit -> Cmm.phrase list) ->
+  unit
+
 (** [compile_implementation_linear] reads Linear IR from [progname] file
     produced by previous compilation stages (for example, using "ocamlopt
     -save-ir-after" and "ocamlfdo opt") and continues compilation from [Emit].

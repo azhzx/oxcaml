@@ -832,6 +832,7 @@ type deferred_action =
   | ProcessImplementation of string
   | ProcessInterface of string
   | ProcessCFile of string
+  | ProcessFlFile of string
   | ProcessOtherFile of string
   | ProcessObjects of string list
   | ProcessDLLs of string list
@@ -840,7 +841,8 @@ let c_object_of_filename name =
   Filename.chop_suffix (Filename.basename name) ".c" ^ Config.ext_obj
 
 let process_action
-    (ppf, implementation, interface, ocaml_mod_ext, ocaml_lib_ext) action
+    (ppf, implementation, interface, compile_from_fl_file, ocaml_mod_ext,
+     ocaml_lib_ext) action
     ~keep_symbol_tables =
   let impl ~start_from name =
     readenv ppf (Before_compile name);
@@ -849,9 +851,17 @@ let process_action
       ~keep_symbol_tables;
     objfiles := (opref ^ ocaml_mod_ext) :: !objfiles
   in
+  let fl name =
+    readenv ppf (Before_compile name);
+    let opref = output_prefix name in
+    compile_from_fl_file ~source_file:name ~output_prefix:opref
+      ~keep_symbol_tables;
+    objfiles := (opref ^ ocaml_mod_ext) :: !objfiles
+  in
   match action with
   | ProcessImplementation name ->
       impl ~start_from:Compiler_pass.Parsing name
+  | ProcessFlFile name -> fl name
   | ProcessInterface name ->
       readenv ppf (Before_compile name);
       let opref = output_prefix name in
@@ -924,6 +934,8 @@ let action_of_file name =
     ProcessInterface name
   else if Filename.check_suffix name ".c" then
     ProcessCFile name
+  else if Filename.check_suffix name ".fl" then
+    ProcessFlFile name
   else
     ProcessOtherFile name
 
@@ -940,6 +952,9 @@ let impl filename =
 let intf filename =
   Opt_fuel.add_arg filename;
   defer (ProcessInterface filename)
+let fl_file filename =
+  Opt_fuel.add_arg filename;
+  defer (ProcessFlFile filename)
 
 let process_deferred_actions env =
   let final_output_name = !output_name in
@@ -954,6 +969,7 @@ let process_deferred_actions env =
           if List.length (List.filter (function
               | ProcessCFile _
               | ProcessImplementation _
+              | ProcessFlFile _
               | ProcessInterface _ -> true
               | _ -> false) !deferred_actions) > 1 then
             fatal "Options -c -o are incompatible with compiling multiple files"
@@ -969,7 +985,7 @@ let process_deferred_actions env =
     fatal "No input files";
   let compiling_multiple_impls =
     List.length (List.filter (function
-        | ProcessImplementation _ -> true
+        | ProcessImplementation _ | ProcessFlFile _ -> true
         | _ -> false) !deferred_actions) > 1
   in
   let keep_symbol_tables = compiling_multiple_impls in

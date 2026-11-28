@@ -245,6 +245,10 @@ let mk_Hx_file f =
 let mk_impl f =
   "-impl", Arg.String f, "<file>  Compile <file> as a .ml file"
 
+let mk_compile_from_fl_file f =
+  "-compile-from-fl-file", Arg.String f,
+  "<file>  Compile <file> as a handwritten Flambda 2 IR (.fl) file"
+
 let mk_init f =
   "-init", Arg.String f, "<file>  Load <file> instead of default init file"
 
@@ -1340,6 +1344,7 @@ module type Compiler_options = sig
   val _i : unit -> unit
   val _i_variance : unit -> unit
   val _impl : string -> unit
+  val _compile_from_fl_file : string -> unit
   val _instantiate : unit -> unit
   val _functorize : unit -> unit
   val _intf : string -> unit
@@ -1526,6 +1531,7 @@ end;;
 module type Ocamldoc_options = sig
   include Common_options
   val _impl : string -> unit
+  val _compile_from_fl_file : string -> unit
   val _intf : string -> unit
   val _intf_suffix : string -> unit
   val _pp : string -> unit
@@ -1592,6 +1598,7 @@ struct
     mk_H_file F._H_file;
     mk_Hx_file F._Hx_file;
     mk_impl F._impl;
+    mk_compile_from_fl_file F._compile_from_fl_file;
     mk_instantiate_byt F._instantiate;
     mk_functorize F._functorize;
     mk_intf F._intf;
@@ -1885,6 +1892,7 @@ struct
     mk_H_file F._H_file;
     mk_Hx_file F._Hx_file;
     mk_impl F._impl;
+    mk_compile_from_fl_file F._compile_from_fl_file;
     mk_inline F._inline;
     mk_inline_toplevel F._inline_toplevel;
     mk_inline_alloc_cost F._inline_alloc_cost;
@@ -2217,6 +2225,7 @@ struct
     mk_H_file F._H_file;
     mk_Hx_file F._Hx_file;
     mk_impl F._impl;
+    mk_compile_from_fl_file F._compile_from_fl_file;
     mk_intf F._intf;
     mk_intf_suffix F._intf_suffix;
     mk_intf_suffix_2 F._intf_suffix;
@@ -2577,6 +2586,7 @@ module Default = struct
     let _no_g = clear debug
     let _i = set print_types
     let _impl = Compenv.impl
+    let _compile_from_fl_file = Compenv.fl_file
     let _instantiate = set instantiate
     let _functorize = set functorize
     let _intf = Compenv.intf
@@ -2751,6 +2761,7 @@ module Default = struct
       (* placeholder:
          Odoc_global.files := ((!Odoc_global.files) @ [Odoc_global.Impl_file s])
       *) ()
+    let _compile_from_fl_file (_:string) = ()
     let _intf (_:string) = (* placeholder:
       Odoc_global.files := ((!Odoc_global.files) @ [Odoc_global.Intf_file s])
                   *) ()

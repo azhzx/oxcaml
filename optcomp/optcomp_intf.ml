@@ -57,6 +57,15 @@ module type Flambda2 = sig
     Lambda.program ->
     Cmm.phrase list
 
+  val fl_file_to_cmm :
+    ppf_dump:Format.formatter ->
+    prefixname:string ->
+    machine_width:Target_system.Machine_width.t ->
+    keep_symbol_tables:bool ->
+    comp_unit:Compilation_unit.t ->
+    filename:string ->
+    Cmm.phrase list
+
   val lambda_to_jsir :
     ppf_dump:Format.formatter ->
     prefixname:string ->
@@ -126,6 +135,18 @@ module type Backend = sig
     prefixname:string ->
     ppf_dump:Format.formatter ->
     Lambda.program ->
+    unit
+
+  (** Compile a handwritten Flambda 2 IR file (".fl") all the way to an object
+      file. [comp_unit] must be the compilation unit of [fl_file], and the
+      current compilation unit must already have been set. *)
+  val compile_implementation_from_fl_file :
+    keep_symbol_tables:bool ->
+    sourcefile:string option ->
+    prefixname:string ->
+    ppf_dump:Format.formatter ->
+    comp_unit:Compilation_unit.t ->
+    fl_file:string ->
     unit
 
   val emit : emit option

@@ -30,6 +30,13 @@ module type S = sig
     keep_symbol_tables:bool ->
     unit
 
+  (** Compile a handwritten Flambda 2 IR file (".fl") as an implementation. *)
+  val compile_from_fl_file :
+    source_file:string ->
+    output_prefix:string ->
+    keep_symbol_tables:bool ->
+    unit
+
   val instance :
     source_file:string ->
     output_prefix:string ->
@@ -197,6 +204,36 @@ module Make (Backend : Optcomp_intf.Backend) : S = struct
     implementation_aux ~start_from ~source_file ~output_prefix
       ~keep_symbol_tables ~compilation_unit:Inferred_from_output_prefix
 
+  (* The module block format of a handwritten Flambda 2 IR unit is not
+     analysed; such units are not intended to be imported by other units. The
+     value below is only what [Compilenv.save_unit_info] needs to write a
+     well-formed .cmx file. *)
+  let main_module_block_format_of_fl_file =
+    Lambda.Mb_struct
+      { mb_repr = Lambda.Module_value_only { field_count = 0 } }
+
+  let compile_from_fl_file ~source_file ~output_prefix ~keep_symbol_tables =
+    let unit_info =
+      unit_info_from_cu_or_output_prefix ~source_file Impl ~output_prefix
+        ~compilation_unit:Inferred_from_output_prefix
+    in
+    with_info ~dump_ext:Backend.ext_flambda_obj unit_info @@ fun info ->
+    if !Oxcaml_flags.internal_assembler
+    then Emitaux.binary_backend_available := true;
+    Compilenv.reset info.target;
+    Location.input_name := source_file;
+    Backend.compile_implementation_from_fl_file ~keep_symbol_tables
+      ~sourcefile:(Some (Unit_info.original_source_file info.target))
+      ~prefixname:(Unit_info.prefix info.target)
+      ~ppf_dump:info.ppf_dump
+      ~comp_unit:(Unit_info.modname info.target)
+      ~fl_file:source_file;
+    Compilenv.save_unit_info
+      (Unit_info.Artifact.filename
+         (Unit_info.artifact info.target ~extension:Backend.ext_flambda_obj))
+      ~main_module_block_format:main_module_block_format_of_fl_file
+      ~static_data:(Slambda.CU_data.empty ())
+
   let instance ~source_file ~output_prefix ~compilation_unit ~runtime_args
       ~main_module_block_repr ~keep_symbol_tables =
     let start_from = Instantiation { runtime_args; main_module_block_repr } in
@@ -252,6 +289,15 @@ let native unix
         machine_width:Target_system.Machine_width.t ->
         keep_symbol_tables:bool ->
         Lambda.program ->
+        Cmm.phrase list)
+    ~fl_file_to_cmm:
+      (fl_file_to_cmm :
+        ppf_dump:Format.formatter ->
+        prefixname:string ->
+        machine_width:Target_system.Machine_width.t ->
+        keep_symbol_tables:bool ->
+        comp_unit:Compilation_unit.t ->
+        filename:string ->
         Cmm.phrase list) =
   (module Make (struct
     let backend = Compile_common.Native
@@ -298,6 +344,16 @@ let native unix
         ~pipeline:
           (Direct_to_cmm (lambda_to_cmm ~machine_width ~keep_symbol_tables))
         ~sourcefile ~prefixname ~ppf_dump program
+
+    let compile_implementation_from_fl_file ~keep_symbol_tables ~sourcefile
+        ~prefixname ~ppf_dump ~comp_unit ~fl_file =
+      let machine_width = Target_system.Machine_width.Sixty_four in
+      let make_cmm () =
+        fl_file_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
+          ~comp_unit ~filename:fl_file
+      in
+      Asmgen.compile_implementation_from_flambda2 unix ~sourcefile ~prefixname
+        ~ppf_dump ~make_cmm
 
     let extra_load_paths_for_eval = ["unix"; "compiler-libs"; "ocaml-jit"]
 

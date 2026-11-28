@@ -64,6 +64,7 @@ type deferred_action =
   | ProcessImplementation of string
   | ProcessInterface of string
   | ProcessCFile of string
+  | ProcessFlFile of string
   | ProcessOtherFile of string
   | ProcessObjects of string list
   | ProcessDLLs of string list
@@ -74,6 +75,7 @@ val defer : deferred_action -> unit
 val anonymous : string -> unit
 val impl : string -> unit
 val intf : string -> unit
+val fl_file : string -> unit
 
 val process_deferred_actions :
   Format.formatter *
@@ -83,6 +85,9 @@ val process_deferred_actions :
   (* compile implementation *)
   (source_file:string -> output_prefix:string -> unit) *
   (* compile interface *)
+  (source_file:string -> output_prefix:string ->
+   keep_symbol_tables:bool -> unit) *
+  (* compile Flambda 2 IR file *)
   string * (* ocaml module extension *)
   string -> (* ocaml library extension *)
   unit

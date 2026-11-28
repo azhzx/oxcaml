@@ -36,6 +36,10 @@ let main argv ppf =
         (ppf,
          Compile.implementation,
          Compile.interface,
+         (fun ~source_file:_ ~output_prefix:_ ~keep_symbol_tables:_ ->
+            Compenv.fatal
+              "Compiling from Flambda 2 IR files (.fl) is only supported by \
+               ocamlopt"),
          ".cmo",
          ".cma");
     with Arg.Bad msg ->

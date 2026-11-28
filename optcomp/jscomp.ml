@@ -336,6 +336,10 @@ let make (target : Clflags.Jsir_target.t) ~link_jsir
                     ["-o"; obj; ir_file]);
               if not !Clflags.keep_asm_file then Misc.remove_file ir_file)
 
+    let compile_implementation_from_fl_file ~keep_symbol_tables:_
+        ~sourcefile:_ ~prefixname:_ ~ppf_dump:_ ~comp_unit:_ ~fl_file:_ =
+      raise (Error (Unsupported { target; option = "Flambda 2 IR files" }))
+
     let create_archive archive_name objfiles =
       if link_jsir
       then
